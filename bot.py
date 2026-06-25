@@ -5,35 +5,28 @@ from selenium.webdriver.chrome.service import Service
 from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
+from webdriver_manager.chrome import ChromeDriverManager
 
 TARGET_PRODUCT_NAME = "لپ تاپ 16.2 اینچی اپل مدل MacBook Pro MGE94 2026 LLA-M5 Max-48GB RAM-2TB SSD-Retina 120Hz"
 URL = "https://www.digikala.com/tags/macbook-pro-m5/"
-INTERVAL_SECONDS = 300  # ۵ دقیقه
 
 def run_bot():
     print("\n--- شروع فرآیند بررسی دیجی‌کالا ---")
     chrome_options = Options()
-    chrome_options.add_argument("--headless")
+    chrome_options.add_argument("--headless")  # حتماً برای گیت‌هاب باید هدلس باشد
     chrome_options.add_argument("--no-sandbox")
     chrome_options.add_argument("--disable-dev-shm-usage")
     chrome_options.add_argument("--disable-gpu")
     chrome_options.add_argument("--window-size=1920,1080")
     
-    # تنظیمات ویژه لینوکس داکر (نیازی به webdriver-manager نیست چون خودمان کروم را نصب می‌کنیم)
-    chrome_options.binary_location = "/usr/bin/google-chrome"
-    service = Service("/usr/bin/chromedriver")
-    
-    driver = webdriver.Chrome(service=service, options=chrome_options)
-    
     try:
-        print(f"در حال باز کردن: {URL}")
+        driver = webdriver.Chrome(service=Service(ChromeDriverManager().install()), options=chrome_options)
         driver.get(URL)
         wait = WebDriverWait(driver, 20)
         
         driver.execute_script("window.scrollTo(0, 1000);")
         time.sleep(3)
         
-        print(f"جستجوی: {TARGET_PRODUCT_NAME}")
         product_element = wait.until(
             EC.presence_of_element_located((By.XPATH, f"//h3[contains(text(), '{TARGET_PRODUCT_NAME}')]"))
         )
@@ -46,7 +39,7 @@ def run_bot():
             driver.switch_to.window(driver.window_handles[-1])
             
         wait.until(EC.presence_of_element_located((By.XPATH, "//h1")))
-        print("صفحه لود شد. ۱۰ ثانیه توقف...")
+        print("صفحه محصول باز شد. ۱۰ ثانیه توقف...")
         time.sleep(10)
         
         total_height = int(driver.execute_script("return document.body.scrollHeight"))
@@ -56,17 +49,20 @@ def run_bot():
             
         driver.execute_script("window.scrollTo(0, document.body.scrollHeight);")
         time.sleep(2)
-        print("اسکرول موفقیت‌آمیز بود.")
-        
+        print("اسکرول با موفقیت انجام شد.")
     except Exception as e:
         print(f"خطا در این دوره: {e}")
     finally:
-        driver.quit()
+        try:
+            driver.quit()
+        except:
+            pass
         print("--- پایان این دوره ---")
 
 if __name__ == "__main__":
-    print("ربات در سرور رندر استارت شد...")
-    while True:
+    # اجرای ۳ دوره متوالی با فاصله ۵ دقیقه در هر بار بیدار شدن گیت‌هاب
+    for loop in range(3):
         run_bot()
-        print(f"انتظار برای ۵ دقیقه آینده...")
-        time.sleep(INTERVAL_SECONDS)
+        if loop < 2:  # بعد از دور سوم دیگر منتظر نماند
+            print("انتظار ۵ دقیقه‌ای درون‌برنامه‌ای تا دوره بعدی...")
+            time.sleep(300)
